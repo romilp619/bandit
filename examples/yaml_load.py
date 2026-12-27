@@ -26,3 +26,13 @@ yaml.load("{}", SafeLoader)
 yaml.load("{}", yaml.SafeLoader)
 yaml.load("{}", CSafeLoader)
 yaml.load("{}", yaml.CSafeLoader)
+
+yaml.unsafe_load("{}")
+yaml.unsafe_load_all("{}")
+yaml.load_all("{}", Loader=yaml.Loader)
+
+# no issue should be found
+yaml.load_all("{}", Loader=yaml.SafeLoader)
+yaml.load_all("{}", yaml.CSafeLoader)
+yaml.safe_load("{}")
+yaml.safe_load_all("{}")

@@ -7,8 +7,10 @@ r"""
 B506: Test for use of yaml load
 ===============================
 
-This plugin test checks for the unsafe usage of the ``yaml.load`` function from
-the PyYAML package. The yaml.load function provides the ability to construct
+This plugin test checks for the unsafe usage of the ``yaml.load``,
+``yaml.load_all``, ``yaml.unsafe_load`` and ``yaml.unsafe_load_all`` functions
+from the PyYAML package. The yaml.load function provides the ability to
+construct
 an arbitrary Python object, which may be dangerous if you receive a YAML
 document from an untrusted source. The function yaml.safe_load limits this
 ability to simple Python objects like integers or lists.
@@ -56,15 +58,19 @@ def yaml_load(context):
 
     qualname_list = qualname.split(".")
     func = qualname_list[-1]
-    if all(
+    unsafe_loader = all(
         [
-            "yaml" in qualname_list,
-            func == "load",
             not context.check_call_arg_value("Loader", "SafeLoader"),
             not context.check_call_arg_value("Loader", "CSafeLoader"),
             not context.get_call_arg_at_position(1) == "SafeLoader",
             not context.get_call_arg_at_position(1) == "CSafeLoader",
         ]
+    )
+    # ``unsafe_load`` and ``unsafe_load_all`` always use the unsafe loader.
+    # ``load`` and ``load_all`` are unsafe unless a safe loader is passed.
+    if "yaml" in qualname_list and (
+        func in ("unsafe_load", "unsafe_load_all")
+        or (func in ("load", "load_all") and unsafe_loader)
     ):
         return bandit.Issue(
             severity=bandit.MEDIUM,
