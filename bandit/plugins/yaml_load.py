@@ -13,6 +13,9 @@ an arbitrary Python object, which may be dangerous if you receive a YAML
 document from an untrusted source. The function yaml.safe_load limits this
 ability to simple Python objects like integers or lists.
 
+Calls to ``yaml.load_all`` without a safe loader, and calls to
+``yaml.unsafe_load`` and ``yaml.unsafe_load_all``, are reported as well.
+
 Please see
 https://pyyaml.org/wiki/PyYAMLDocumentation#LoadingYAML for more information
 on ``yaml.load`` and yaml.safe_load
@@ -56,16 +59,20 @@ def yaml_load(context):
 
     qualname_list = qualname.split(".")
     func = qualname_list[-1]
-    if all(
-        [
-            "yaml" in qualname_list,
-            func == "load",
-            not context.check_call_arg_value("Loader", "SafeLoader"),
-            not context.check_call_arg_value("Loader", "CSafeLoader"),
-            not context.get_call_arg_at_position(1) == "SafeLoader",
-            not context.get_call_arg_at_position(1) == "CSafeLoader",
-        ]
-    ):
+    if "yaml" in qualname_list and func in ("unsafe_load", "unsafe_load_all"):
+        unsafe = True
+    else:
+        unsafe = all(
+            [
+                "yaml" in qualname_list,
+                func in ("load", "load_all"),
+                not context.check_call_arg_value("Loader", "SafeLoader"),
+                not context.check_call_arg_value("Loader", "CSafeLoader"),
+                not context.get_call_arg_at_position(1) == "SafeLoader",
+                not context.get_call_arg_at_position(1) == "CSafeLoader",
+            ]
+        )
+    if unsafe:
         return bandit.Issue(
             severity=bandit.MEDIUM,
             confidence=bandit.HIGH,
